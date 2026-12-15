@@ -28,7 +28,7 @@ RUN set -eux; \
     chmod 0555 /bin/tini
 
 WORKDIR /usr/share/elasticsearch
-RUN arch="$(rpm --query --queryformat='%{ARCH}' rpm)" && curl -f --retry 10 -S -L --output /tmp/elasticsearch.tar.gz https://artifacts-no-kpi.elastic.co/downloads/elasticsearch/elasticsearch-9.5.7-linux-$arch.tar.gz
+RUN arch="$(rpm --query --queryformat='%{ARCH}' rpm)" && curl -f --retry 10 -S -L --output /tmp/elasticsearch.tar.gz https://artifacts-no-kpi.elastic.co/downloads/elasticsearch/elasticsearch-9.5.8-linux-$arch.tar.gz
 RUN tar -zxf /tmp/elasticsearch.tar.gz --strip-components=1 && \
 # Configure the distribution for Docker
     sed -i -e 's/ES_DISTRIBUTION_TYPE=tar/ES_DISTRIBUTION_TYPE=docker/' bin/elasticsearch-env && \
@@ -55,7 +55,18 @@ RUN tar -zxf /tmp/elasticsearch.tar.gz --strip-components=1 && \
 # Many modules and plugins bundle identical copies of the same jars. Replace the duplicates with hard links so
 # that each one is stored only once in the image layer. `hardlink` only links files that also have the same mode
 # and owner, so no jar's permissions change.
-    hardlink --ignore-time --include '\.jar$' lib modules plugins
+    hardlink --ignore-time --include '\.jar$' lib modules plugins && \
+# Move the paths that are copied in layers of their own out of the way, keeping their paths, into a directory per layer
+    mkdir /layers && \
+    n=0 && \
+    for pattern in 'jdk' 'modules/x-pack-ml/platform/*/lib'; do \
+        mkdir "/layers/$n" || exit 1; \
+        for path in $pattern; do \
+            [ -d "$path" ] || continue; \
+            mkdir -p "/layers/$n/$(dirname "$path")" && mv "$path" "/layers/$n/$path" || exit 1; \
+        done; \
+        n=$((n + 1)); \
+    done
 
 # The distribution includes a `config` directory, no need to create it
 COPY --chmod=664 config/elasticsearch.yml config/log4j2.properties config/
@@ -86,6 +97,12 @@ COPY --from=builder /bin/tini /bin/tini
 
 WORKDIR /usr/share/elasticsearch
 
+# Layer of its own: jdk
+COPY --from=builder --chown=0:0 /layers/0 .
+
+# Layer of its own: modules/x-pack-ml/platform/*/lib
+COPY --from=builder --chown=0:0 /layers/1 .
+
 COPY --from=builder --chown=0:0 /usr/share/elasticsearch .
 
 # Replace OpenJDK's built-in CA certificate keystore with the one from the OS
@@ -105,30 +122,30 @@ RUN chmod g=u /etc/passwd && \
 
 EXPOSE 9200 9300
 
-LABEL org.label-schema.build-date="2026-11-19T00:34:54.990835033Z" \
+LABEL org.label-schema.build-date="2026-12-09T22:05:03.325294881Z" \
   org.label-schema.license="Elastic-License-2.0" \
   org.label-schema.name="Elasticsearch" \
   org.label-schema.schema-version="1.0" \
   org.label-schema.url="https://www.elastic.co/products/elasticsearch" \
   org.label-schema.usage="https://www.elastic.co/guide/en/elasticsearch/reference/index.html" \
-  org.label-schema.vcs-ref="d16690c781d994379d7d7be885c266543c2f6991" \
+  org.label-schema.vcs-ref="2097d40679e90ca9c27e06bbe7f2c831fc68c213" \
   org.label-schema.vcs-url="https://github.com/elastic/elasticsearch" \
   org.label-schema.vendor="Elastic" \
-  org.label-schema.version="9.5.7" \
-  org.opencontainers.image.created="2026-11-19T00:34:54.990835033Z" \
+  org.label-schema.version="9.5.8" \
+  org.opencontainers.image.created="2026-12-09T22:05:03.325294881Z" \
   org.opencontainers.image.documentation="https://www.elastic.co/guide/en/elasticsearch/reference/index.html" \
   org.opencontainers.image.licenses="Elastic-License-2.0" \
-  org.opencontainers.image.revision="d16690c781d994379d7d7be885c266543c2f6991" \
+  org.opencontainers.image.revision="2097d40679e90ca9c27e06bbe7f2c831fc68c213" \
   org.opencontainers.image.source="https://github.com/elastic/elasticsearch" \
   org.opencontainers.image.title="Elasticsearch" \
   org.opencontainers.image.url="https://www.elastic.co/products/elasticsearch" \
   org.opencontainers.image.vendor="Elastic" \
-  org.opencontainers.image.version="9.5.7"
+  org.opencontainers.image.version="9.5.8"
 
 LABEL name="Elasticsearch" \
   maintainer="infra@elastic.co" \
   vendor="Elastic" \
-  version="9.5.7" \
+  version="9.5.8" \
   release="1" \
   summary="Elasticsearch" \
   description="You know, for search."
