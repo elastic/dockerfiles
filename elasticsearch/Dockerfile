@@ -55,18 +55,7 @@ RUN tar -zxf /tmp/elasticsearch.tar.gz --strip-components=1 && \
 # Many modules and plugins bundle identical copies of the same jars. Replace the duplicates with hard links so
 # that each one is stored only once in the image layer. `hardlink` only links files that also have the same mode
 # and owner, so no jar's permissions change.
-    hardlink --ignore-time --include '\.jar$' lib modules plugins && \
-# Move the paths that are copied in layers of their own out of the way, keeping their paths, into a directory per layer
-    mkdir /layers && \
-    n=0 && \
-    for pattern in 'jdk' 'modules/x-pack-ml/platform/*/lib'; do \
-        mkdir "/layers/$n" || exit 1; \
-        for path in $pattern; do \
-            [ -d "$path" ] || continue; \
-            mkdir -p "/layers/$n/$(dirname "$path")" && mv "$path" "/layers/$n/$path" || exit 1; \
-        done; \
-        n=$((n + 1)); \
-    done
+    hardlink --ignore-time --include '\.jar$' lib modules plugins
 
 # The distribution includes a `config` directory, no need to create it
 COPY --chmod=664 config/elasticsearch.yml config/log4j2.properties config/
@@ -96,12 +85,6 @@ ENV ELASTIC_CONTAINER=true
 COPY --from=builder /bin/tini /bin/tini
 
 WORKDIR /usr/share/elasticsearch
-
-# Layer of its own: jdk
-COPY --from=builder --chown=0:0 /layers/0 .
-
-# Layer of its own: modules/x-pack-ml/platform/*/lib
-COPY --from=builder --chown=0:0 /layers/1 .
 
 COPY --from=builder --chown=0:0 /usr/share/elasticsearch .
 
