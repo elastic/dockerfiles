@@ -17,7 +17,7 @@ RUN cd /tmp && \
   arch="$(rpm --query --queryformat='%{ARCH}' rpm)" && \
   curl -f --retry 8 -s -L \
     --output kibana.tar.gz \
-     https://artifacts.elastic.co/downloads/kibana/kibana-9.5.8-linux-${arch}.tar.gz && \
+     https://artifacts.elastic.co/downloads/kibana/kibana-9.5.9-linux-${arch}.tar.gz && \
   cd -
 
 RUN mkdir /usr/share/kibana
@@ -37,11 +37,11 @@ RUN set -e ; \
     TINI_BIN="" ; \
     arch="$(rpm --query --queryformat='%{ARCH}' rpm)"; \
     case "$arch" in \
-        aarch64) \
+        aarch64|arm64) \
             TINI_BIN='tini-arm64' ; \
             TINI_CHECKSUM='07952557df20bfd2a95f9bef198b445e006171969499a1d361bd9e6f8e5e0e81' ; \
             ;; \
-        x86_64) \
+        x86_64|amd64) \
             TINI_BIN='tini-amd64' ; \
             TINI_CHECKSUM='93dcc18adc78c65a028a84799ecf8ad40c936fdfc5f2a57b1acda5a8117fa82c' ; \
             ;; \
@@ -103,30 +103,30 @@ RUN groupadd --gid 1000 kibana && \
       --home-dir /usr/share/kibana --no-create-home \
       kibana
 
-LABEL org.label-schema.build-date="2026-12-09T21:19:42.146Z" \
+LABEL org.label-schema.build-date="2026-12-17T13:46:21.401Z" \
   org.label-schema.license="Elastic License" \
   org.label-schema.name="Kibana" \
   org.label-schema.schema-version="1.0" \
   org.label-schema.url="https://www.elastic.co/products/kibana" \
   org.label-schema.usage="https://www.elastic.co/guide/en/kibana/reference/index.html" \
-  org.label-schema.vcs-ref="fd62fb58f806a63e30797710d4332b14763ee52f" \
+  org.label-schema.vcs-ref="9be5973c83dbe60a976206d3018bd7fd6ee252e4" \
   org.label-schema.vcs-url="https://github.com/elastic/kibana" \
   org.label-schema.vendor="Elastic" \
-  org.label-schema.version="9.5.8" \
-  org.opencontainers.image.created="2026-12-09T21:19:42.146Z" \
+  org.label-schema.version="9.5.9" \
+  org.opencontainers.image.created="2026-12-17T13:46:21.401Z" \
   org.opencontainers.image.documentation="https://www.elastic.co/guide/en/kibana/reference/index.html" \
   org.opencontainers.image.licenses="Elastic License" \
-  org.opencontainers.image.revision="fd62fb58f806a63e30797710d4332b14763ee52f" \
+  org.opencontainers.image.revision="9be5973c83dbe60a976206d3018bd7fd6ee252e4" \
   org.opencontainers.image.source="https://github.com/elastic/kibana" \
   org.opencontainers.image.title="Kibana" \
   org.opencontainers.image.url="https://www.elastic.co/products/kibana" \
   org.opencontainers.image.vendor="Elastic" \
-  org.opencontainers.image.version="9.5.8"
+  org.opencontainers.image.version="9.5.9"
 
 LABEL name="Kibana" \
   maintainer="infra@elastic.co" \
   vendor="Elastic" \
-  version="9.5.8" \
+  version="9.5.9" \
   release="1" \
   summary="Kibana" \
   description="Your window into the Elastic Stack."
