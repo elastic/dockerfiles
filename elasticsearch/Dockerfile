@@ -28,7 +28,17 @@ RUN set -eux; \
     chmod 0555 /bin/tini
 
 WORKDIR /usr/share/elasticsearch
-RUN arch="$(rpm --query --queryformat='%{ARCH}' rpm)" && curl -f --retry 10 -S -L --output /tmp/elasticsearch.tar.gz https://artifacts-no-kpi.elastic.co/downloads/elasticsearch/elasticsearch-9.5.8-linux-$arch.tar.gz
+
+# Download the Elasticsearch distribution and verify it against its SHA-512 checksum.
+RUN set -eux; \
+    arch="$(rpm --query --queryformat='%{ARCH}' rpm)"; \
+    case "$arch" in \
+        aarch64) es_sha512='7a19715bc4f6957e6d0816e79229598155a42ee4fde1b0f1215fdf81ebcc9c8b483bb96cb68d37b5be7a4b4668610ca72700f1c9ca78522acd07854f949587f7' ;; \
+        x86_64)  es_sha512='13a14bcd92de401564c5c5f9661f6e362a2fa2847624279554ad0aa3895b984d368573528dde836041b1e4240540a33871147ab636d9efa5e4517c32b855a9c4' ;; \
+        *) echo >&2 "Unsupported architecture $arch"; exit 1 ;; \
+    esac; \
+    curl -f --retry 10 -S -L --output /tmp/elasticsearch.tar.gz https://artifacts-no-kpi.elastic.co/downloads/elasticsearch/elasticsearch-9.5.9-linux-$arch.tar.gz; \
+    echo "$es_sha512  /tmp/elasticsearch.tar.gz" | sha512sum -c -
 RUN tar -zxf /tmp/elasticsearch.tar.gz --strip-components=1 && \
 # Configure the distribution for Docker
     sed -i -e 's/ES_DISTRIBUTION_TYPE=tar/ES_DISTRIBUTION_TYPE=docker/' bin/elasticsearch-env && \
@@ -105,30 +115,30 @@ RUN chmod g=u /etc/passwd && \
 
 EXPOSE 9200 9300
 
-LABEL org.label-schema.build-date="2026-12-09T22:05:03.325294881Z" \
+LABEL org.label-schema.build-date="2026-12-17T18:35:01.855831647Z" \
   org.label-schema.license="Elastic-License-2.0" \
   org.label-schema.name="Elasticsearch" \
   org.label-schema.schema-version="1.0" \
   org.label-schema.url="https://www.elastic.co/products/elasticsearch" \
   org.label-schema.usage="https://www.elastic.co/guide/en/elasticsearch/reference/index.html" \
-  org.label-schema.vcs-ref="2097d40679e90ca9c27e06bbe7f2c831fc68c213" \
+  org.label-schema.vcs-ref="1bafa8e5d61acbf87d126443807d3bf50e694aab" \
   org.label-schema.vcs-url="https://github.com/elastic/elasticsearch" \
   org.label-schema.vendor="Elastic" \
-  org.label-schema.version="9.5.8" \
-  org.opencontainers.image.created="2026-12-09T22:05:03.325294881Z" \
+  org.label-schema.version="9.5.9" \
+  org.opencontainers.image.created="2026-12-17T18:35:01.855831647Z" \
   org.opencontainers.image.documentation="https://www.elastic.co/guide/en/elasticsearch/reference/index.html" \
   org.opencontainers.image.licenses="Elastic-License-2.0" \
-  org.opencontainers.image.revision="2097d40679e90ca9c27e06bbe7f2c831fc68c213" \
+  org.opencontainers.image.revision="1bafa8e5d61acbf87d126443807d3bf50e694aab" \
   org.opencontainers.image.source="https://github.com/elastic/elasticsearch" \
   org.opencontainers.image.title="Elasticsearch" \
   org.opencontainers.image.url="https://www.elastic.co/products/elasticsearch" \
   org.opencontainers.image.vendor="Elastic" \
-  org.opencontainers.image.version="9.5.8"
+  org.opencontainers.image.version="9.5.9"
 
 LABEL name="Elasticsearch" \
   maintainer="infra@elastic.co" \
   vendor="Elastic" \
-  version="9.5.8" \
+  version="9.5.9" \
   release="1" \
   summary="Elasticsearch" \
   description="You know, for search."
